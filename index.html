@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1420" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rummager">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex">
+<title>Movie Rummager</title>
+<meta name="app-version" content="3.2.4">
+<meta name="claude:search" content="A mood-based film finder: nine sliders such as happy to sad, light to dark and low-tech to high-tech rank about 5,000 English-language films from 1975 onward by how closely they match. Search by title, actor or plot, open a film card and ask for more like it. Compact coloured faders sit under the search with a live ranked list below.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: light, playful, thumb-first.
+   IDEA: rummaging through a crate of films by feel.
+   PICTURE: nine compact coloured faders under the search, results updating live beneath them; no Rummage button.
+   COLOUR and TYPE: sun yellow to storm blue band; ink controls; Rubik.
+   LAYOUT: sticky header with search, Reset and the slider panel (folds up); ranked list below; film card as a bottom sheet. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1420);--ink:light-dark(#141821,#eef1f7);--soft:light-dark(#5b6272,#a3abbd);
+  --line:light-dark(#e9ebf0,#252c3b);--chip:light-dark(#f3f4f8,#1a2130);--sheet:light-dark(#ffffff,#161c2a);
+  --accent:#ff6f59;--sab:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px);
+  --row:32px;--rail:26px;--thumb:30px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+/* no page scrollbar: it appeared with the first results and narrowed the app */
+html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+
+/* header: always visible on the matches page */
+header{position:sticky;top:0;z-index:6;background:var(--bg);padding:calc(10px + var(--sat)) 14px 10px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:700;flex:1}
+.band{height:5px;border-radius:99px;margin:8px 0 10px;background:linear-gradient(90deg,#ffc93c,#ffe08a 22%,#9fb7c9 55%,#2f4b7c)}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
+/* one Reset style everywhere: small pill, right-hand corner */
+.reset{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px 0 11px;border-radius:99px;border:1px solid var(--line);
+  background:var(--chip);color:var(--ink);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;justify-self:end}
+.reset:active{transform:scale(.96)}
+/* the main action: Rummage / More like this: flat, solid, no gloss */
+.rummage{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;min-width:168px;padding:0 24px;border:0;border-radius:12px;cursor:pointer;
+  font:inherit;font-size:16px;font-weight:600;letter-spacing:.02em;line-height:1;white-space:nowrap;color:#fff;
+  background:light-dark(#2f4b7c,#3d5f9e);box-shadow:0 1px 2px rgba(10,15,30,.18),0 4px 12px -6px rgba(47,75,124,.6);transition:background .15s,transform .1s}
+.rummage:hover{background:light-dark(#263f69,#4a6cab)}
+.rummage:active{transform:scale(.98);background:light-dark(#1f3357,#34548c)}
+.reset:focus-visible,.rummage:focus-visible,.cx:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.btn:focus-visible,input:focus-visible,li:focus-visible,.sugg button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.searchwrap{position:relative}
+input[type=search]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--sheet);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 16px 36px -14px rgba(0,0,0,.4);overflow:hidden;z-index:8;max-height:60vh;overflow-y:auto}
+.sugg button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:10px 14px;min-height:48px;cursor:pointer}
+.sugg button:last-child{border-bottom:0}
+.sugg button[aria-selected=true]{background:var(--chip)}
+.sugg b{font-weight:500}.sugg mark{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px}
+.sugg small{display:block;font-size:13px;color:var(--soft);line-height:1.3}
+.sugg .none{padding:14px;color:var(--soft);font-size:14px}
+.from{font-size:13px;color:var(--soft);margin:6px 0 0}
+.meta{font-size:13px;color:var(--soft);padding:20px 16px 0;margin:0}
+main{padding:0 8px calc(16px + var(--sab))}
+ol{list-style:none;margin:0;padding:0;counter-reset:r}
+li{display:flex;align-items:center;gap:10px;padding:10px 8px;border-bottom:1px solid var(--line);counter-increment:r;cursor:pointer}
+li:active{background:var(--chip)}
+li::before{content:counter(r);flex:none;width:1.8em;text-align:right;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.t{flex:1;line-height:1.3}
+.yc{display:block;font-size:13px;color:var(--soft)}
+.p{flex:none;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+li.pin{background:var(--chip);border-radius:12px;border-bottom-color:transparent;margin-bottom:2px}
+li.pin .p{color:var(--ink);font-weight:500}
+.empty{cursor:default;color:var(--soft);justify-content:center;padding:28px 8px;text-align:center}
+.empty::before{content:none}
+.more{display:block;margin:14px auto 0}
+.note{font-size:12px;color:var(--soft);padding:16px 8px}
+
+/* slider panel: sits under the search inside the sticky header; folds up to give the list the screen */
+.pwrap{display:grid;grid-template-rows:1fr;transition:grid-template-rows .25s ease}
+.pwrap.closed{grid-template-rows:0fr}
+.pwrap>div{overflow:hidden}
+.scales{padding-top:8px;display:grid;gap:3px}
+.scales{padding-bottom:12px}
+/* prompt between the search box and the sliders */
+.or{margin:8px 0 0;text-align:center;font-size:14px;color:var(--soft)}
+.or b{color:var(--ink);font-weight:500}
+/* fold arrow: centred tab hanging off the header edge */
+.tabrow{position:absolute;left:0;right:0;bottom:-15px;display:flex;justify-content:center;pointer-events:none}
+.toggle{pointer-events:auto;display:grid;place-items:center;width:64px;height:30px;border-radius:99px;border:2px solid var(--bg);cursor:pointer;
+  background:var(--ink);color:var(--bg);box-shadow:0 4px 10px -4px rgba(10,15,30,.5)}
+.toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.toggle:active{transform:scale(.95)}
+.chev{width:22px;height:22px;transition:transform .25s}
+.pwrap.closed~.tabrow .chev{transform:rotate(180deg)}
+.sc{display:flex;align-items:center;height:var(--row)}
+.sc .rail{flex:1}
+.sc.off .rail{opacity:.6;filter:grayscale(.85)}
+/* pole words sit inside the coloured rail, the slider runs between them */
+.rail{position:relative;height:var(--rail);border-radius:99px}
+.rl{position:absolute;top:50%;transform:translateY(-50%);font-size:13.5px;font-weight:600;line-height:1;color:#141821;
+  text-shadow:0 0 3px rgba(255,255,255,.9),0 0 1px #fff;white-space:nowrap;pointer-events:none;z-index:0}
+.rl.lo{left:10px}.rl.hi{right:10px;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.6)}
+.rail::after{content:"";position:absolute;left:50%;top:5px;bottom:5px;width:2px;margin-left:-1px;border-radius:1px;background:rgba(255,255,255,.55);pointer-events:none}
+.rail input{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);width:100%;margin:0;z-index:1}
+input[type=range]{-webkit-appearance:none;appearance:none;height:var(--row);background:transparent;display:block;touch-action:pan-y;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:transparent}
+input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:transparent}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:var(--thumb);height:var(--thumb);border-radius:50%;margin-top:calc((6px - var(--thumb)) / 2);background:transparent;border:3px solid #141821;box-shadow:0 0 0 1.5px rgba(255,255,255,.9),inset 0 0 0 1.5px rgba(255,255,255,.9),0 2px 6px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);height:var(--thumb);border-radius:50%;background:transparent;border:3px solid #141821;box-shadow:0 0 0 1.5px rgba(255,255,255,.9),inset 0 0 0 1.5px rgba(255,255,255,.9),0 2px 6px rgba(0,0,0,.3)}
+.cfoot{display:flex;align-items:center;gap:8px;padding:10px 0 4px;flex:none}
+/* spacer mirrors the Reset pill so the main button sits centred, and gives way before anything overlaps */
+.cfoot>span{flex:0 1 92px}
+.cfoot .rummage{margin:0 auto;flex:none;min-width:0;padding:0 18px}
+.cfoot .reset{flex:none;min-width:92px;justify-content:center}
+.top .reset{min-width:92px;justify-content:center}
+@media (max-height:700px){:root{--row:30px;--rail:24px;--thumb:28px}}
+/* very short screens: let the header scroll away rather than fill the screen */
+@media (max-height:560px){header{position:static}}
+
+/* film card */
+.scrim{position:fixed;inset:0;background:rgba(10,14,24,.45);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.show{opacity:1;pointer-events:auto}
+.card{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--sheet);border-radius:20px 20px 0 0;padding:20px 18px calc(14px + var(--sab));
+  transform:translateY(105%);transition:transform .25s ease;max-height:86vh;display:flex;flex-direction:column}
+.card.show{transform:none}
+.cbody{overflow-y:auto;flex:1}
+.card h2{font-size:23px;line-height:1.15;margin:0 0 4px}
+.card .yc{font-size:14px;margin-bottom:2px}
+.card .gen{font-size:14px;color:var(--soft);margin-bottom:10px}
+.card p{margin:0 0 12px}
+.card p.cast{font-size:14px;color:var(--soft)}.card p.cast b{color:var(--ink);font-weight:500}
+.bars{display:grid;gap:5px;margin:0 0 6px}
+.bar{display:grid;grid-template-columns:5.2em 1fr 6.4em;align-items:center;gap:8px;font-size:12px;color:var(--soft)}
+.bar span:last-child{text-align:right}
+.meter{height:6px;border-radius:99px;position:relative}
+.meter i{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;border:2px solid #141821}
+.cx{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);color:var(--ink);
+  display:grid;place-items:center;cursor:pointer}
+.card h2{padding-right:48px}
+@media(min-width:700px){body{max-width:560px;margin:0 auto}.card{max-width:560px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.pwrap,.card,.scrim,.chev{transition:none}}
+.appver{display:block;margin-top:6px;font-size:12px;opacity:.75;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Movie Rummager</h1>
+    <button class="reset" id="resetTop" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button>
+  </div>
+  <div class="band"></div>
+  <div class="searchwrap">
+    <input type="search" id="film" placeholder="Start from a film: title, actor or plot…" aria-label="Start from a film: search titles, actors and plots"
+      autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
+    <div class="sugg" id="sugg" role="listbox" hidden></div>
+  </div>
+  <p class="from" id="from" hidden></p>
+  <div class="pwrap" id="panel"><div>
+    <p class="or"><b>Or</b> – slide some sliders – find some movies</p>
+    <div class="scales" id="scales" role="group" aria-label="Sliders"></div>
+  </div></div>
+  <div class="tabrow"><button class="toggle" id="handle" type="button" aria-expanded="true" aria-controls="panel" aria-label="Hide sliders">
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+  </button></div>
+</header>
+<p class="meta" id="meta"></p>
+<main>
+  <ol id="list"></ol>
+  <button class="btn more" id="more" type="button" hidden>Show more</button>
+  <p class="note"><span id="count">5,043</span> English-language films, 1975 onwards. Film list, titles and years from Wikidata (CC0). Mood scores, genres, cast and synopses written by AI (Claude); US ratings from Wikidata where available. <span class="appver">Movie Rummager v3.2.4 · data v5.2.0</span></p>
+</main>
+<div class="scrim" id="scrim"></div>
+<section class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="ctitle" tabindex="-1">
+  <button class="cx" type="button" id="cclose" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="cbody" id="cbody"></div>
+  <div class="cfoot">
+    <span></span>
+    <button class="rummage" type="button" id="csimilar">More like this</button>
+    <button class="reset" type="button" id="creset"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button>
+  </div>
+</section>
+
+<script>
+{
+const SCALES = [{"name": "Happy ↔ Sad", "lo": "Happy", "hi": "Sad", "short": "Mood", "c": ["#ffc93c", "#2f4b7c"]}, {"name": "Light ↔ Dark", "lo": "Light", "hi": "Dark", "short": "Light/dark", "c": ["#fff1b8", "#2b2238"]}, {"name": "Funny ↔ Serious", "lo": "Funny", "hi": "Serious", "short": "Funny/serious", "c": ["#ff9ecb", "#3f5566"]}, {"name": "Gentle ↔ Intense", "lo": "Gentle", "hi": "Intense", "short": "Intensity", "c": ["#bfe3ff", "#d7263d"]}, {"name": "Sentimental ↔ Cynical", "lo": "Sentimental", "hi": "Cynical", "short": "Sentiment", "c": ["#ff8fa3", "#6b705c"]}, {"name": "Fantastic ↔ Real", "lo": "Fantastic", "hi": "Real", "short": "Realism", "c": ["#c3a6ff", "#8a6e4b"]}, {"name": "Slow ↔ Fast", "lo": "Slow", "hi": "Fast", "short": "Pace", "c": ["#a8d5ba", "#ff7a1a"]}, {"name": "Simple ↔ Complex", "lo": "Simple", "hi": "Complex", "short": "Complexity", "c": ["#e9f0f5", "#5b2a86"]}, {"name": "Low-tech ↔ High-tech", "lo": "Low-tech", "hi": "High-tech", "short": "Tech", "c": ["#e0b17c", "#22c3e6"]}];
+let FILMS = []; // [display title, [scores], [conf], synopsis, year, genres, base title, US rating, lead cast]
+let IDX = [];   // normalised search text per film
+const PAGE = 25;
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const words = t => norm(t).split(/[^a-z0-9]+/).filter(Boolean);
+const startsAny = (toks, w) => toks.some(x => x.startsWith(w));
+const MID = 5.5;   // the middle position means the scale is off
+const SNAP = 0.2;  // sliders move smoothly; within this of the middle they snap to off
+const state = { t: SCALES.map(() => MID), from: -1, shown: PAGE };
+const isOn = i => state.t[i] !== MID;
+const sub = f => [f[4], f[7] === 'NR' ? 'Not rated' : f[7]].filter(Boolean).join(' · ');
+const name = f => f[6] || f[0];
+
+$('scales').innerHTML = SCALES.map((s, i) => `
+  <div class="sc" id="sc${i}">
+    <div class="rail" style="background:linear-gradient(90deg,${s.c[0]},${s.c[1]})">
+      <span class="rl lo">${esc(s.lo)}</span>
+      <input type="range" id="r${i}" min="1" max="10" step="any" value="5.5" aria-label="${esc(s.name)}, middle is off">
+      <span class="rl hi">${esc(s.hi)}</span>
+    </div>
+  </div>`).join('');
+
+function sync(){
+  SCALES.forEach((_, i) => {
+    $('sc' + i).classList.toggle('off', !isOn(i));
+    $('r' + i).value = state.t[i];
+  });
+}
+
+// same match %: random order, fixed per visit and per search, so the list doesn't jump while a slider is dragged
+const SEED = Math.random().toString(36).slice(2);
+const sigOf = () => SCALES.map((_, i) => isOn(i) ? i + (state.t[i] < MID ? 'L' : 'H') : '').filter(Boolean).join('');
+function hash(t){ let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const pct = d => Math.max(0, Math.round(100 * (1 - d / 5)));
+// familiarity: only films Claude barely knows (familiarity <= 0.33, mostly the newest releases) get a small, fixed
+// uncertainty penalty; every other film's match % is pure closeness to the sliders (agreed with Mimi 14 Dec)
+const BARELY = 0.34, UNSURE = 0.75;
+function rank(){
+  const act = SCALES.map((_, i) => i).filter(isOn);
+  if (!act.length) return [];
+  const sig = SEED + sigOf() + '|';
+  return FILMS.map((f, k) => {
+    let sum = 0;
+    for (const i of act) {
+      const gap = f[1][i] - state.t[i], sigma = f[2][i] <= BARELY ? UNSURE : 0;
+      sum += gap * gap + sigma * sigma;
+    }
+    const d = Math.sqrt(sum / act.length);
+    return { k, d, p: pct(d), r: hash(sig + k) };
+  }).sort((a, b) => (b.k === state.from) - (a.k === state.from) || b.p - a.p || a.r - b.r);
+}
+
+function render(){
+  sync();
+  const act = SCALES.filter((_, i) => isOn(i)).length, r = rank();
+  $('meta').textContent = act ? `Closest matches across ${act} scale${act > 1 ? 's' : ''}` : '';
+  $('list').innerHTML = act
+    ? r.slice(0, state.shown).map(x => { const f = FILMS[x.k];
+        const pin = x.k === state.from;
+        return `<li tabindex="0" data-k="${x.k}"${pin ? ' class="pin"' : ''}><span class="t">${esc(name(f))}<span class="yc">${esc(sub(f))}</span></span></li>`; }).join('')
+    : '';
+  $('more').hidden = !act || state.shown >= r.length;
+  $('from').hidden = state.from < 0;
+  if (state.from >= 0) $('from').textContent = `Starting from ${name(FILMS[state.from])}`;
+  try { localStorage.setItem('rummager', JSON.stringify({ t: state.t })); } catch (e) {}
+}
+
+// slider panel: open under the search; the arrow tab folds it up so the list gets the screen (no Rummage button since 3.2.0 test)
+const panel = $('panel'), handle = $('handle');
+function setDrawer(open){
+  panel.classList.toggle('closed', !open); panel.firstElementChild.inert = !open;
+  handle.setAttribute('aria-expanded', open); handle.setAttribute('aria-label', open ? 'Hide sliders' : 'Show sliders');
+}
+handle.addEventListener('click', () => setDrawer(panel.classList.contains('closed')));
+function reset(){
+  state.t = SCALES.map(() => MID); state.from = -1; state.shown = PAGE;
+  $('film').value = ''; closeSugg(); render(); window.scrollTo({ top: 0 });
+}
+$('resetTop').addEventListener('click', () => { reset(); setDrawer(true); });
+SCALES.forEach((_, i) => {
+  // moving a slider turns its scale on; back to the middle turns it off; double-click/tap re-centres it
+  $('r' + i).addEventListener('input', e => { const v = +e.target.value; state.t[i] = Math.abs(v - MID) < SNAP ? MID : v; state.shown = PAGE; render(); });
+  $('r' + i).addEventListener('dblclick', () => { state.t[i] = MID; state.shown = PAGE; render(); });
+});
+$('more').addEventListener('click', () => { state.shown += PAGE; render(); });
+
+// keep = how many scales to use; "Start from a film" and "More like this" keep only the film's most extreme ratings
+const LIKE_SCALES = 4;
+function useFilm(k, keep){
+  state.from = k;
+  const t = FILMS[k][1].slice();
+  if (keep) {
+    const conf = FILMS[k][2];
+    const top = t.map((v, i) => i)
+      .sort((a, b) => Math.abs(t[b] - MID) - Math.abs(t[a] - MID) || conf[b] - conf[a] || a - b)
+      .slice(0, keep);
+    t.forEach((_, i) => { if (!top.includes(i)) t[i] = MID; });
+  }
+  state.t = t; state.shown = PAGE;
+  render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// text search: every word must appear in the title, cast or synopsis
+const box = $('film'), sugg = $('sugg');
+let hits = [], sel = -1;
+function search(q){
+  const qw = words(q);
+  if (!qw.length) return [];
+  const qn = qw.join(' ');
+  const out = [];
+  for (let k = 0; k < FILMS.length; k++) {
+    const [t, c, s] = IDX[k];   // word lists: title, cast, synopsis; match word beginnings only
+    if (!qw.every(w => startsAny(t, w) || startsAny(c, w) || startsAny(s, w))) continue;
+    const tj = t.join(' ');
+    let score = 0, where = 'plot';
+    if (tj === qn) score = 100;
+    else if (tj.startsWith(qn)) score = 80;
+    else if (qw.every(w => startsAny(t, w))) score = 60;
+    if (score) where = 'title';
+    else if (qw.every(w => startsAny(t, w) || startsAny(c, w))) { score = 40; where = 'cast'; }
+    else score = 20;
+    out.push({ k, score, where });
+  }
+  return out.sort((a, b) => b.score - a.score || name(FILMS[a.k]).localeCompare(name(FILMS[b.k]))).slice(0, 12);
+}
+function mark(text, q){
+  const qw = words(q).filter(w => w.length > 1);
+  const h = esc(text);
+  if (!qw.length) return h;
+  const re = new RegExp('(^|[^A-Za-z0-9\\u00C0-\\u024F])(' + qw.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  return h.replace(re, '$1<mark>$2</mark>');
+}
+function showSugg(){
+  const q = box.value.trim();
+  if (q.length < 2 || !FILMS.length) { closeSugg(); return; }
+  hits = search(q); sel = hits.length ? 0 : -1;
+  sugg.innerHTML = hits.length ? hits.map((h, j) => { const f = FILMS[h.k];
+      const why = h.where === 'cast' ? 'Starring ' + f[8] : h.where === 'plot' ? f[3] : sub(f);
+      return `<button type="button" role="option" id="sg${j}" data-k="${h.k}" aria-selected="${j === sel}"><b>${mark(name(f), q)}</b> <small>${h.where === 'title' ? esc(why) : esc(sub(f)) + ' · ' + mark(why.length > 110 ? why.slice(0, 110) + '…' : why, q)}</small></button>`; }).join('')
+    : '<div class="none">No films match. Try fewer or different words.</div>';
+  sugg.hidden = false; box.setAttribute('aria-expanded', 'true');
+}
+function closeSugg(){ sugg.hidden = true; sugg.innerHTML = ''; hits = []; sel = -1; box.setAttribute('aria-expanded', 'false'); }
+function pick(k){ box.value = ''; closeSugg(); box.blur(); useFilm(k, LIKE_SCALES); }
+let tmr;
+box.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(showSugg, 120); });
+box.addEventListener('focus', () => { if (box.value.trim().length >= 2) showSugg(); });
+box.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!hits.length) return; e.preventDefault();
+    sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length;
+    [...sugg.querySelectorAll('button')].forEach((b, j) => b.setAttribute('aria-selected', j === sel));
+    sugg.querySelector(`#sg${sel}`)?.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter') {
+    e.preventDefault(); if (sel >= 0 && hits[sel]) pick(hits[sel].k);
+  } else if (e.key === 'Escape') closeSugg();
+});
+sugg.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) pick(+b.dataset.k); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.searchwrap')) closeSugg(); });
+
+// film card (Reset always visible in its footer)
+const card = $('card'), scrim = $('scrim');
+let cardK = -1, lastFocus = null;
+function openCard(k){
+  const f = FILMS[k]; cardK = k; lastFocus = document.activeElement;
+  $('cbody').innerHTML = `<h2 id="ctitle">${esc(name(f))}</h2><div class="yc">${esc(sub(f))}</div>
+    <div class="gen">${esc((f[5] || '').split('; ').join(', '))}</div>
+    <p>${esc(f[3] || 'No synopsis available.')}</p>
+    ${f[8] ? `<p class="cast"><b>Starring</b> ${esc(f[8])}</p>` : ''}
+    <div class="bars">${SCALES.map((s, i) => `<div class="bar"><span>${esc(s.lo)}</span>
+      <span class="meter" style="background:linear-gradient(90deg,${s.c[0]},${s.c[1]})"><i style="left:${(f[1][i] - 1) / 9 * 100}%"></i></span>
+      <span>${esc(s.hi)}</span></div>`).join('')}</div>`;
+  $('cbody').scrollTop = 0;
+  card.classList.add('show'); scrim.classList.add('show');
+  card.focus();
+}
+function closeCard(){ card.classList.remove('show'); scrim.classList.remove('show'); cardK = -1; if (lastFocus) lastFocus.focus?.(); }
+$('cclose').addEventListener('click', closeCard);
+$('creset').addEventListener('click', () => { closeCard(); reset(); setDrawer(true); });
+$('csimilar').addEventListener('click', () => { const k = cardK; closeCard(); if (k >= 0) useFilm(k, LIKE_SCALES); });
+scrim.addEventListener('click', closeCard);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
+$('list').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (li) openCard(+li.dataset.k); });
+$('list').addEventListener('keydown', e => { const li = e.target.closest('li[data-k]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCard(+li.dataset.k); } });
+
+try { const s = JSON.parse(localStorage.getItem('rummager') || 'null');
+  if (s && s.t && s.t.length === SCALES.length) state.t = s.t; } catch (e) {}
+sync(); setDrawer(true);
+$('list').innerHTML = '<li class="empty">Loading films…</li>';
+fetch('films.json?v=5.2.0').then(r => r.json()).then(d => {
+  FILMS = d;
+  IDX = FILMS.map(f => [words(name(f)), words(f[8]), words(f[3])]);
+  $('count').textContent = FILMS.length.toLocaleString();
+  render();
+}).catch(() => { $('list').innerHTML = '<li class="empty">Could not load the film list. Reload to try again.</li>'; });
+}
+</script>
+<div class="ihint" id="ihint" hidden role="note">
+  <span id="ihtext"></span>
+  <button type="button" class="ihgo" id="ihgo" hidden>Install</button>
+  <button type="button" class="ihx" id="ihx" aria-label="Dismiss"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<style>
+/* phone demo only: one-line install hint above the bottom edge; dismissed for good once closed */
+.ihint{position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sab));z-index:15;display:flex;align-items:center;gap:10px;
+  padding:8px 8px 8px 14px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.3;
+  box-shadow:0 10px 30px -10px rgba(10,15,30,.6)}
+.ihint[hidden]{display:none}
+.ihint span{flex:1}
+.ihgo{font:inherit;font-weight:600;min-height:38px;padding:0 14px;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
+.ihx{flex:none;display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+@media(min-width:700px){.ihint{max-width:540px;margin:0 auto}}
+</style>
+<script>
+{
+const VER = '3.2.4-5.2.0';
+// offline: cache the app and data once loaded (works only on a normal https host)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+}
+// install hint: phones and tablets only, not once installed, not after it was dismissed
+const hint = document.getElementById('ihint'), txt = document.getElementById('ihtext'), go = document.getElementById('ihgo');
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const touch = matchMedia('(pointer: coarse)').matches;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let gone = false; try { gone = localStorage.getItem('rummager-ihint') === 'no'; } catch (e) {}
+const show = msg => { if (gone || standalone || !touch) return; txt.textContent = msg; hint.hidden = false; };
+document.getElementById('ihx').addEventListener('click', () => { hint.hidden = true; try { localStorage.setItem('rummager-ihint', 'no'); } catch (e) {} });
+let ask = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; go.hidden = false; show('Add Movie Rummager to your home screen'); });
+go.addEventListener('click', async () => { if (!ask) return; hint.hidden = true; ask.prompt(); try { await ask.userChoice; } catch (e) {} ask = null; });
+addEventListener('appinstalled', () => { hint.hidden = true; });
+if (ios) setTimeout(() => show('To install: tap Share, then “Add to Home Screen”'), 2500);
+}
+</script>
+</body>
+</html>
