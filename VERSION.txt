@@ -1,2 +1,2 @@
-Movie Rummager phone demo v3.2.5, data 5.2.0
+Movie Rummager phone demo v3.2.6, data 5.2.0
 Built by web/rummager_phone/build_phone.py. Published to https://claudegent.github.io/movie-rummager/
