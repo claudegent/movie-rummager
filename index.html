@@ -14,8 +14,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="robots" content="noindex">
 <title>Movie Rummager</title>
-<meta name="app-version" content="3.2.6">
-<meta name="claude:search" content="A mood-based film finder: nine sliders such as happy to sad, light to dark and low-tech to high-tech rank about 5,000 English-language films from 1975 onward by how closely they match. Search by title, actor or plot, open a film card and ask for more like it. Compact coloured faders sit under the search with a live ranked list below.">
+<meta name="app-version" content="3.2.7">
+<meta name="claude:search" content="A mood-based film finder: nine sliders such as happy to sad, light to dark and low-tech to high-tech rank about 5,400 English-language films from 1975 onward by how closely they match. Search by title, actor or plot, open a film card and ask for more like it. Compact coloured faders sit under the search with a live ranked list below.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Limelight&display=swap" rel="stylesheet">
@@ -180,7 +180,7 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);hei
 <main>
   <ol id="list"></ol>
   <button class="btn more" id="more" type="button" hidden>Show more</button>
-  <p class="note"><span id="count">5,043</span> English-language films, 1975 onwards. Film list, titles and years from Wikidata (CC0). Mood scores, genres, cast and synopses written by AI (Claude); US ratings from Wikidata where available. <span class="appver">Movie Rummager v3.2.6 · data v5.2.0</span></p>
+  <p class="note"><span id="count">5,389</span> English-language films, 1975 onwards. Film list, titles and years from Wikidata (CC0). Mood scores, genres, cast and synopses written by AI (Claude); US ratings from Wikidata where available. <span class="appver">Movie Rummager v3.2.7 · data v5.3.0</span></p>
 </main>
 <div class="scrim" id="scrim"></div>
 <section class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="ctitle" tabindex="-1">
@@ -391,7 +391,7 @@ try { const s = JSON.parse(localStorage.getItem('rummager') || 'null');
   if (s && s.t && s.t.length === SCALES.length) state.t = s.t; } catch (e) {}
 sync(); setDrawer(true);
 $('list').innerHTML = '<li class="empty">Loading films…</li>';
-fetch('films.json?v=5.2.0').then(r => r.json()).then(d => {
+fetch('films.json?v=5.3.0').then(r => r.json()).then(d => {
   FILMS = d;
   IDX = FILMS.map(f => [words(name(f)), words(f[8]), words(f[3])]);
   $('count').textContent = FILMS.length.toLocaleString();
@@ -417,7 +417,7 @@ fetch('films.json?v=5.2.0').then(r => r.json()).then(d => {
 </style>
 <script>
 {
-const VER = '3.2.6-5.2.0';
+const VER = '3.2.7-5.3.0';
 // offline: cache the app and data once loaded (works only on a normal https host)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}

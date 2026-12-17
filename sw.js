@@ -1,6 +1,6 @@
 // Movie Rummager phone demo: offline cache. Built by build_phone.py; the cache name changes with every release.
-const CACHE = 'rummager-3.2.6-5.2.0';
-const CORE = ['./', 'index.html', 'films.json?v=5.2.0', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'rummager-3.2.7-5.3.0';
+const CORE = ['./', 'index.html', 'films.json?v=5.3.0', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('rummager-') && k !== CACHE).map(k => caches.delete(k))))
