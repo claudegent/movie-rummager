@@ -14,11 +14,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="robots" content="noindex">
 <title>Movie Rummager</title>
-<meta name="app-version" content="3.2.4">
+<meta name="app-version" content="3.2.5">
 <meta name="claude:search" content="A mood-based film finder: nine sliders such as happy to sad, light to dark and low-tech to high-tech rank about 5,000 English-language films from 1975 onward by how closely they match. Search by title, actor or plot, open a film card and ask for more like it. Compact coloured faders sit under the search with a live ranked list below.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Limelight&display=swap" rel="stylesheet">
 <style>
 /* VOICE: light, playful, thumb-first.
    IDEA: rummaging through a crate of films by feel.
@@ -29,7 +29,7 @@
   --bg:light-dark(#ffffff,#0f1420);--ink:light-dark(#141821,#eef1f7);--soft:light-dark(#5b6272,#a3abbd);
   --line:light-dark(#e9ebf0,#252c3b);--chip:light-dark(#f3f4f8,#1a2130);--sheet:light-dark(#ffffff,#161c2a);
   --accent:#ff6f59;--sab:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px);
-  --row:32px;--rail:26px;--thumb:30px}
+  --row:32px;--rail:26px;--thumb:30px;--tab:30px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -40,15 +40,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-u
 /* header: always visible on the matches page */
 header{position:sticky;top:0;z-index:6;background:var(--bg);padding:calc(10px + var(--sat)) 14px 10px;border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:10px}
-h1{font-size:22px;line-height:1.1;margin:0;font-weight:700;flex:1}
+h1{font:400 21px/1.1 Limelight,Rubik,serif;letter-spacing:.01em;margin:0;flex:1}
 .band{height:5px;border-radius:99px;margin:8px 0 10px;background:linear-gradient(90deg,#ffc93c,#ffe08a 22%,#9fb7c9 55%,#2f4b7c)}
 .btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
 /* one Reset style everywhere: small pill, right-hand corner */
-.reset{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px 0 11px;border-radius:99px;border:1px solid var(--line);
+.reset{display:inline-flex;align-items:center;gap:6px;height:var(--tab);min-height:0;padding:0 13px 0 11px;border-radius:99px;border:1px solid var(--line);
   background:var(--chip);color:var(--ink);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;justify-self:end}
 .reset:active{transform:scale(.96)}
 /* the main action: Rummage / More like this: flat, solid, no gloss */
-.rummage{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;min-width:168px;padding:0 24px;border:0;border-radius:12px;cursor:pointer;
+.rummage{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--tab);min-height:0;min-width:168px;padding:0 24px;border:0;border-radius:12px;cursor:pointer;
   font:inherit;font-size:16px;font-weight:600;letter-spacing:.02em;line-height:1;white-space:nowrap;color:#fff;
   background:light-dark(#2f4b7c,#3d5f9e);box-shadow:0 1px 2px rgba(10,15,30,.18),0 4px 12px -6px rgba(47,75,124,.6);transition:background .15s,transform .1s}
 .rummage:hover{background:light-dark(#263f69,#4a6cab)}
@@ -57,7 +57,7 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:700;flex:1}
 .btn.dark{background:var(--ink);color:var(--bg)}
 .btn:focus-visible,input:focus-visible,li:focus-visible,.sugg button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .searchwrap{position:relative}
-input[type=search]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+input[type=search]{font:inherit;font-size:16px;line-height:1.2;width:100%;height:32px;min-height:0;padding:0 12px;border-radius:10px;-webkit-appearance:none;appearance:none;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
 .sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--sheet);border:1px solid var(--line);border-radius:14px;
   box-shadow:0 16px 36px -14px rgba(0,0,0,.4);overflow:hidden;z-index:8;max-height:60vh;overflow-y:auto}
 .sugg button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:10px 14px;min-height:48px;cursor:pointer}
@@ -66,7 +66,7 @@ input[type=search]{font:inherit;font-size:16px;width:100%;min-height:44px;paddin
 .sugg b{font-weight:500}.sugg mark{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px}
 .sugg small{display:block;font-size:13px;color:var(--soft);line-height:1.3}
 .sugg .none{padding:14px;color:var(--soft);font-size:14px}
-.from{font-size:13px;color:var(--soft);margin:6px 0 0}
+.from{font-size:13px;line-height:1.5;color:var(--ink);font-weight:500;margin:6px 0 0;padding:0 8px;width:fit-content;max-width:100%;border-radius:6px;background:light-dark(#ffe1da,#4a2a24);box-shadow:inset 3px 0 0 var(--accent)}
 .meta{font-size:13px;color:var(--soft);padding:20px 16px 0;margin:0}
 main{padding:0 8px calc(16px + var(--sab))}
 ol{list-style:none;margin:0;padding:0;counter-reset:r}
@@ -93,8 +93,8 @@ li.pin .p{color:var(--ink);font-weight:500}
 .or{margin:8px 0 0;text-align:center;font-size:14px;color:var(--soft)}
 .or b{color:var(--ink);font-weight:500}
 /* fold arrow: centred tab hanging off the header edge */
-.tabrow{position:absolute;left:0;right:0;bottom:-15px;display:flex;justify-content:center;pointer-events:none}
-.toggle{pointer-events:auto;display:grid;place-items:center;width:64px;height:30px;border-radius:99px;border:2px solid var(--bg);cursor:pointer;
+.tabrow{position:absolute;left:0;right:0;bottom:calc(var(--tab) / -2);display:flex;justify-content:center;pointer-events:none}
+.toggle{pointer-events:auto;display:grid;place-items:center;width:64px;height:var(--tab);border-radius:99px;border:2px solid var(--bg);cursor:pointer;
   background:var(--ink);color:var(--bg);box-shadow:0 4px 10px -4px rgba(10,15,30,.5)}
 .toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .toggle:active{transform:scale(.95)}
@@ -118,7 +118,7 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);hei
 .cfoot{display:flex;align-items:center;gap:8px;padding:10px 0 4px;flex:none}
 /* spacer mirrors the Reset pill so the main button sits centred, and gives way before anything overlaps */
 .cfoot>span{flex:0 1 92px}
-.cfoot .rummage{margin:0 auto;flex:none;min-width:0;padding:0 18px}
+.cfoot .rummage{margin:0 auto;flex:none;min-width:0;padding:0 18px;font-size:15px;border-radius:99px}
 .cfoot .reset{flex:none;min-width:92px;justify-content:center}
 .top .reset{min-width:92px;justify-content:center}
 @media (max-height:700px){:root{--row:30px;--rail:24px;--thumb:28px}}
@@ -175,7 +175,7 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);hei
 <main>
   <ol id="list"></ol>
   <button class="btn more" id="more" type="button" hidden>Show more</button>
-  <p class="note"><span id="count">5,043</span> English-language films, 1975 onwards. Film list, titles and years from Wikidata (CC0). Mood scores, genres, cast and synopses written by AI (Claude); US ratings from Wikidata where available. <span class="appver">Movie Rummager v3.2.4 · data v5.2.0</span></p>
+  <p class="note"><span id="count">5,043</span> English-language films, 1975 onwards. Film list, titles and years from Wikidata (CC0). Mood scores, genres, cast and synopses written by AI (Claude); US ratings from Wikidata where available. <span class="appver">Movie Rummager v3.2.5 · data v5.2.0</span></p>
 </main>
 <div class="scrim" id="scrim"></div>
 <section class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="ctitle" tabindex="-1">
@@ -267,6 +267,10 @@ function setDrawer(open){
   handle.setAttribute('aria-expanded', open); handle.setAttribute('aria-label', open ? 'Hide sliders' : 'Show sliders');
 }
 handle.addEventListener('click', () => setDrawer(panel.classList.contains('closed')));
+// bug fix 16 Dec: any touch or change in the slider deck (sliders or fold arrow) drops focus from the search box,
+// so the phone keyboard doesn't open or stay open
+function dropSearchFocus(){ const b = $('film'); if (document.activeElement === b) b.blur(); closeSugg(); }
+['pointerdown', 'input', 'change'].forEach(ev => { panel.addEventListener(ev, dropSearchFocus); handle.addEventListener(ev, dropSearchFocus); });
 function reset(){
   state.t = SCALES.map(() => MID); state.from = -1; state.shown = PAGE;
   $('film').value = ''; closeSugg(); render(); window.scrollTo({ top: 0 });
@@ -408,7 +412,7 @@ fetch('films.json?v=5.2.0').then(r => r.json()).then(d => {
 </style>
 <script>
 {
-const VER = '3.2.4-5.2.0';
+const VER = '3.2.5-5.2.0';
 // offline: cache the app and data once loaded (works only on a normal https host)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
