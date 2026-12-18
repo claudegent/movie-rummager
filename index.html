@@ -14,8 +14,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="robots" content="noindex">
 <title>Movie Rummager</title>
-<meta name="app-version" content="3.2.7">
-<meta name="claude:search" content="A mood-based film finder: nine sliders such as happy to sad, light to dark and low-tech to high-tech rank about 5,400 English-language films from 1975 onward by how closely they match. Search by title, actor or plot, open a film card and ask for more like it. Compact coloured faders sit under the search with a live ranked list below.">
+<meta name="app-version" content="3.3.0">
+<meta name="claude:search" content="A mood-based film finder: nine sliders such as happy to sad, light to dark and low-tech to high-tech rank about 5,400 English-language films from 1975 onward by how closely they match. Search by title, actor, director or plot, open a film card and ask for more like it, or tap a director or lead actor on the card to list their films. Compact coloured faders sit under the search with a live ranked list below.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Limelight&display=swap" rel="stylesheet">
@@ -141,7 +141,7 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);hei
 .card .yc{font-size:14px;margin-bottom:2px}
 .card .gen{font-size:14px;color:var(--soft);margin-bottom:10px}
 .card p{margin:0 0 12px}
-.card p.cast{font-size:14px;color:var(--soft)}.card p.cast b{color:var(--ink);font-weight:500}
+.card p.cast{font-size:14px;color:var(--soft)}.card p.cast+p.cast{margin-top:-8px}.dlink{font:inherit;font-weight:500;color:var(--ink);background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline;text-decoration-color:light-dark(#2f4b7c,#9fb7c9);text-decoration-thickness:2px;text-underline-offset:3px}.dlink:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:3px}.dirh{font-size:13px;line-height:1.5;color:var(--ink);font-weight:500;margin:6px 0 0;padding:0 8px;width:fit-content;max-width:100%;border-radius:6px;background:light-dark(#dbe6f3,#22324a);box-shadow:inset 3px 0 0 light-dark(#2f4b7c,#9fb7c9)}.dirh.cast{background:light-dark(#fff1c4,#4a3d1a);box-shadow:inset 3px 0 0 light-dark(#e0a800,#ffc93c)}.dlink.cl{text-decoration-color:light-dark(#e0a800,#ffc93c)}.card p.cast b{color:var(--ink);font-weight:500}
 .bars{display:grid;gap:5px;margin:0 0 6px}
 .bar{display:grid;grid-template-columns:5.2em 1fr 6.4em;align-items:center;gap:8px;font-size:12px;color:var(--soft)}
 .bar span:last-child{text-align:right}
@@ -163,11 +163,12 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);hei
   </div>
   <div class="band"></div>
   <div class="searchwrap">
-    <input type="search" id="film" placeholder="Start from a film: title, actor or plot…" aria-label="Start from a film: search titles, actors and plots"
+    <input type="search" id="film" placeholder="Search a film, actor, director or plot…" aria-label="Start from a film: search titles, actors, directors and plots"
       autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
     <div class="sugg" id="sugg" role="listbox" hidden></div>
   </div>
   <p class="from" id="from" hidden></p>
+  <p class="dirh" id="dirh" hidden></p>
   <div class="pwrap" id="panel"><div>
     <p class="or"><b>Or</b> – slide some sliders – find some movies</p>
     <div class="scales" id="scales" role="group" aria-label="Sliders"></div>
@@ -180,7 +181,7 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);hei
 <main>
   <ol id="list"></ol>
   <button class="btn more" id="more" type="button" hidden>Show more</button>
-  <p class="note"><span id="count">5,389</span> English-language films, 1975 onwards. Film list, titles and years from Wikidata (CC0). Mood scores, genres, cast and synopses written by AI (Claude); US ratings from Wikidata where available. <span class="appver">Movie Rummager v3.2.7 · data v5.3.0</span></p>
+  <p class="note"><span id="count">5,389</span> English-language films, 1975 onwards. Film list, titles, years and directors from Wikidata (CC0). Mood scores, genres, cast and synopses written by AI (Claude); US ratings from Wikidata where available. <span class="appver">Movie Rummager v3.3.0 · data v5.4.0</span></p>
 </main>
 <div class="scrim" id="scrim"></div>
 <section class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="ctitle" tabindex="-1">
@@ -196,7 +197,7 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);hei
 <script>
 {
 const SCALES = [{"name": "Happy ↔ Sad", "lo": "Happy", "hi": "Sad", "short": "Mood", "c": ["#ffc93c", "#2f4b7c"]}, {"name": "Light ↔ Dark", "lo": "Light", "hi": "Dark", "short": "Light/dark", "c": ["#fff1b8", "#2b2238"]}, {"name": "Funny ↔ Serious", "lo": "Funny", "hi": "Serious", "short": "Funny/serious", "c": ["#ff9ecb", "#3f5566"]}, {"name": "Gentle ↔ Intense", "lo": "Gentle", "hi": "Intense", "short": "Intensity", "c": ["#bfe3ff", "#d7263d"]}, {"name": "Sentimental ↔ Cynical", "lo": "Sentimental", "hi": "Cynical", "short": "Sentiment", "c": ["#ff8fa3", "#6b705c"]}, {"name": "Fantastic ↔ Real", "lo": "Fantastic", "hi": "Real", "short": "Realism", "c": ["#c3a6ff", "#8a6e4b"]}, {"name": "Slow ↔ Fast", "lo": "Slow", "hi": "Fast", "short": "Pace", "c": ["#a8d5ba", "#ff7a1a"]}, {"name": "Simple ↔ Complex", "lo": "Simple", "hi": "Complex", "short": "Complexity", "c": ["#e9f0f5", "#5b2a86"]}, {"name": "Low-tech ↔ High-tech", "lo": "Low-tech", "hi": "High-tech", "short": "Tech", "c": ["#e0b17c", "#22c3e6"]}];
-let FILMS = []; // [display title, [scores], [conf], synopsis, year, genres, base title, US rating, lead cast]
+let FILMS = []; // [display title, [scores], [conf], synopsis, year, genres, base title, US rating, lead cast, wikidata id, directors]
 let IDX = [];   // normalised search text per film
 const PAGE = 25;
 const $ = id => document.getElementById(id);
@@ -206,8 +207,15 @@ const words = t => norm(t).split(/[^a-z0-9]+/).filter(Boolean);
 const startsAny = (toks, w) => toks.some(x => x.startsWith(w));
 const MID = 5.5;   // the middle position means the scale is off
 const SNAP = 0.2;  // sliders move smoothly; within this of the middle they snap to off
-const state = { t: SCALES.map(() => MID), from: -1, shown: PAGE };
+const state = { t: SCALES.map(() => MID), from: -1, shown: PAGE, dir: '', role: 'dir' };
 const isOn = i => state.t[i] !== MID;
+const dirText = d => { const a = String(d || '').split('; ').filter(Boolean);
+  if (a.length > 4) return a.slice(0, 3).join(', ') + ' and ' + (a.length - 3) + ' others';
+  return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : (a[0] || ''); };
+// card: every director's name is a link (all names, even long anthology lists)
+const dirLinks = d => { const a = String(d || '').split('; ').filter(Boolean).map(n => `<button type="button" class="dlink" data-d="${esc(n)}">${esc(n)}</button>`);
+  return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : (a[0] || ''); };
+const castLinks = c => String(c || '').split(', ').filter(Boolean).map(n => `<button type="button" class="dlink cl" data-d="${esc(n)}" data-r="cast">${esc(n)}</button>`).join(', ');
 const sub = f => [f[4], f[7] === 'NR' ? 'Not rated' : f[7]].filter(Boolean).join(' · ');
 const name = f => f[6] || f[0];
 
@@ -250,8 +258,21 @@ function rank(){
   }).sort((a, b) => (b.k === state.from) - (a.k === state.from) || b.p - a.p || a.r - b.r);
 }
 
+function dirFilms(n){ const cast = state.role === 'cast';
+  return FILMS.map((f, k) => k).filter(k => (cast ? String(FILMS[k][8] || '').split(', ') : String(FILMS[k][10] || '').split('; ')).includes(n))
+  .sort((a, b) => (+FILMS[b][4]) - (+FILMS[a][4]) || name(FILMS[a]).localeCompare(name(FILMS[b]))); }
 function render(){
   sync();
+  $('dirh').hidden = !state.dir;
+  if (state.dir) {
+    const ks = dirFilms(state.dir);
+    $('dirh').textContent = `${state.role === 'cast' ? 'Starring' : 'Directed by'} ${state.dir}`;
+    $('dirh').classList.toggle('cast', state.role === 'cast');
+    $('meta').textContent = `${ks.length} film${ks.length > 1 ? 's' : ''}, newest first`;
+    $('list').innerHTML = ks.map(k => `<li tabindex="0" data-k="${k}"><span class="t">${esc(name(FILMS[k]))}<span class="yc">${esc(sub(FILMS[k]))}</span></span></li>`).join('');
+    $('more').hidden = true; $('from').hidden = true;
+    return;
+  }
   const act = SCALES.filter((_, i) => isOn(i)).length, r = rank();
   $('meta').textContent = act ? `Closest matches across ${act} scale${act > 1 ? 's' : ''}` : '';
   $('list').innerHTML = act
@@ -277,21 +298,21 @@ handle.addEventListener('click', () => setDrawer(panel.classList.contains('close
 function dropSearchFocus(){ const b = $('film'); if (document.activeElement === b) b.blur(); closeSugg(); }
 ['pointerdown', 'input', 'change'].forEach(ev => { panel.addEventListener(ev, dropSearchFocus); handle.addEventListener(ev, dropSearchFocus); });
 function reset(){
-  state.t = SCALES.map(() => MID); state.from = -1; state.shown = PAGE;
+  state.t = SCALES.map(() => MID); state.from = -1; state.shown = PAGE; state.dir = '';
   $('film').value = ''; closeSugg(); render(); window.scrollTo({ top: 0 });
 }
 $('resetTop').addEventListener('click', () => { reset(); setDrawer(true); });
 SCALES.forEach((_, i) => {
   // moving a slider turns its scale on; back to the middle turns it off; double-click/tap re-centres it
-  $('r' + i).addEventListener('input', e => { const v = +e.target.value; state.t[i] = Math.abs(v - MID) < SNAP ? MID : v; state.shown = PAGE; render(); });
-  $('r' + i).addEventListener('dblclick', () => { state.t[i] = MID; state.shown = PAGE; render(); });
+  $('r' + i).addEventListener('input', e => { state.dir = ''; const v = +e.target.value; state.t[i] = Math.abs(v - MID) < SNAP ? MID : v; state.shown = PAGE; render(); });
+  $('r' + i).addEventListener('dblclick', () => { state.dir = ''; state.t[i] = MID; state.shown = PAGE; render(); });
 });
 $('more').addEventListener('click', () => { state.shown += PAGE; render(); });
 
 // keep = how many scales to use; "Start from a film" and "More like this" keep only the film's most extreme ratings
 const LIKE_SCALES = 4;
 function useFilm(k, keep){
-  state.from = k;
+  state.from = k; state.dir = '';
   const t = FILMS[k][1].slice();
   if (keep) {
     const conf = FILMS[k][2];
@@ -304,7 +325,7 @@ function useFilm(k, keep){
   render(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// text search: every word must appear in the title, cast or synopsis
+// text search: every word must appear in the title, cast, director or synopsis
 const box = $('film'), sugg = $('sugg');
 let hits = [], sel = -1;
 function search(q){
@@ -313,19 +334,23 @@ function search(q){
   const qn = qw.join(' ');
   const out = [];
   for (let k = 0; k < FILMS.length; k++) {
-    const [t, c, s] = IDX[k];   // word lists: title, cast, synopsis; match word beginnings only
-    if (!qw.every(w => startsAny(t, w) || startsAny(c, w) || startsAny(s, w))) continue;
+    const [t, c, s, d] = IDX[k];   // word lists: title, cast, synopsis, directors; match word beginnings only
+    if (!qw.every(w => startsAny(t, w) || startsAny(c, w) || startsAny(s, w) || startsAny(d, w))) continue;
     const tj = t.join(' ');
     let score = 0, where = 'plot';
     if (tj === qn) score = 100;
     else if (tj.startsWith(qn)) score = 80;
     else if (qw.every(w => startsAny(t, w))) score = 60;
     if (score) where = 'title';
+    else if (qw.every(w => startsAny(d, w))) { score = 50; where = 'director'; }
     else if (qw.every(w => startsAny(t, w) || startsAny(c, w))) { score = 40; where = 'cast'; }
+    else if (qw.every(w => startsAny(t, w) || startsAny(c, w) || startsAny(d, w))) { score = 35; where = 'director'; }
     else score = 20;
     out.push({ k, score, where });
   }
-  return out.sort((a, b) => b.score - a.score || name(FILMS[a.k]).localeCompare(name(FILMS[b.k]))).slice(0, 12);
+  const nd = out.filter(h => h.where === 'director').length, nc = out.filter(h => h.where === 'cast').length;
+  const rk = h => h.where === 'director' ? (nd >= nc ? 45 : 38) : h.score;
+  return out.sort((a, b) => rk(b) - rk(a) || (a.where === 'director' && b.where === 'director' ? (+FILMS[b.k][4]) - (+FILMS[a.k][4]) : 0) || name(FILMS[a.k]).localeCompare(name(FILMS[b.k]))).slice(0, 12);
 }
 function mark(text, q){
   const qw = words(q).filter(w => w.length > 1);
@@ -339,7 +364,7 @@ function showSugg(){
   if (q.length < 2 || !FILMS.length) { closeSugg(); return; }
   hits = search(q); sel = hits.length ? 0 : -1;
   sugg.innerHTML = hits.length ? hits.map((h, j) => { const f = FILMS[h.k];
-      const why = h.where === 'cast' ? 'Starring ' + f[8] : h.where === 'plot' ? f[3] : sub(f);
+      const why = h.where === 'cast' ? 'Starring ' + f[8] : h.where === 'director' ? 'Directed by ' + dirText(f[10]) : h.where === 'plot' ? f[3] : sub(f);
       return `<button type="button" role="option" id="sg${j}" data-k="${h.k}" aria-selected="${j === sel}"><b>${mark(name(f), q)}</b> <small>${h.where === 'title' ? esc(why) : esc(sub(f)) + ' · ' + mark(why.length > 110 ? why.slice(0, 110) + '…' : why, q)}</small></button>`; }).join('')
     : '<div class="none">No films match. Try fewer or different words.</div>';
   sugg.hidden = false; box.setAttribute('aria-expanded', 'true');
@@ -370,7 +395,8 @@ function openCard(k){
   $('cbody').innerHTML = `<h2 id="ctitle">${esc(name(f))}</h2><div class="yc">${esc(sub(f))}</div>
     <div class="gen">${esc((f[5] || '').split('; ').join(', '))}</div>
     <p>${esc(f[3] || 'No synopsis available.')}</p>
-    ${f[8] ? `<p class="cast"><b>Starring</b> ${esc(f[8])}</p>` : ''}
+    ${f[10] ? `<p class="cast"><b>Directed by</b> ${dirLinks(f[10])}</p>` : ''}
+    ${f[8] ? `<p class="cast"><b>Starring</b> ${castLinks(f[8])}</p>` : ''}
     <div class="bars">${SCALES.map((s, i) => `<div class="bar"><span>${esc(s.lo)}</span>
       <span class="meter" style="background:linear-gradient(90deg,${s.c[0]},${s.c[1]})"><i style="left:${(f[1][i] - 1) / 9 * 100}%"></i></span>
       <span>${esc(s.hi)}</span></div>`).join('')}</div>`;
@@ -380,6 +406,8 @@ function openCard(k){
 }
 function closeCard(){ card.classList.remove('show'); scrim.classList.remove('show'); cardK = -1; if (lastFocus) lastFocus.focus?.(); }
 $('cclose').addEventListener('click', closeCard);
+$('cbody').addEventListener('click', e => { const b = e.target.closest('.dlink'); if (!b) return;
+  closeCard(); state.dir = b.dataset.d; state.role = b.dataset.r || 'dir'; render(); setDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 $('creset').addEventListener('click', () => { closeCard(); reset(); setDrawer(true); });
 $('csimilar').addEventListener('click', () => { const k = cardK; closeCard(); if (k >= 0) useFilm(k, LIKE_SCALES); });
 scrim.addEventListener('click', closeCard);
@@ -391,9 +419,9 @@ try { const s = JSON.parse(localStorage.getItem('rummager') || 'null');
   if (s && s.t && s.t.length === SCALES.length) state.t = s.t; } catch (e) {}
 sync(); setDrawer(true);
 $('list').innerHTML = '<li class="empty">Loading films…</li>';
-fetch('films.json?v=5.3.0').then(r => r.json()).then(d => {
+fetch('films.json?v=5.4.0').then(r => r.json()).then(d => {
   FILMS = d;
-  IDX = FILMS.map(f => [words(name(f)), words(f[8]), words(f[3])]);
+  IDX = FILMS.map(f => [words(name(f)), words(f[8]), words(f[3]), words(f[10])]);
   $('count').textContent = FILMS.length.toLocaleString();
   render();
 }).catch(() => { $('list').innerHTML = '<li class="empty">Could not load the film list. Reload to try again.</li>'; });
@@ -417,7 +445,7 @@ fetch('films.json?v=5.3.0').then(r => r.json()).then(d => {
 </style>
 <script>
 {
-const VER = '3.2.7-5.3.0';
+const VER = '3.3.0-5.4.0';
 // offline: cache the app and data once loaded (works only on a normal https host)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
